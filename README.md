@@ -60,15 +60,13 @@ The other one was the page being too nice. The server says "that didn't work", y
 
 If you build anything on Midnight where the page reads the chain through your own server, check those two in your app as well. There are more of them in [SPEC.md](SPEC.md), with the test for each one. My favourite is [liar.ts](src/test/liar.ts), a server that lies at random in 12 different ways, and it found a hole that I missed.
 
-## What it can't do
+## Before you use it with friends
 
-- If everybody else gets together and says they were fine with it, they know it was you. And if you object, you can work out if somebody else did too.
-- Everybody sees who has a seat, who has answered and when, just not what. If you need an hour and the others need a minute, that says something.
-- One person who never answers holds up the result, and the last one can work it out before putting their card down.
-- You can prove how you answered, so it doesn't help somebody who is being pushed to.
-- Whoever makes the links could sit in all the seats, so check that your friends are really there.
-- The key to your answer waits in your browser until you've answered. It's locked so nobody can copy it, but somebody who can use your browser in that time still could answer for you. On a plain http address browsers can't lock things, so there you lose your seat if you close the page.
-- The page comes from my server. If I was a crook I could send you a bad page, and nothing in here would help.
+- Check who's really sitting there. Whoever makes the links could take all the seats.
+- If everybody else gets together and compares, they can work out that it was you. Every secret vote has that problem.
+- It's a test app, so keep it to things that don't matter much.
+
+The full list of what it does and doesn't hide is in [SPEC.md](SPEC.md#what-it-cant-hide).
 
 ## Run it
 

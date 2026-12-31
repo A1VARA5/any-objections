@@ -42,6 +42,13 @@ The liar in `src/test/liar.ts` answers every request with the truth or one of 12
 - **The last one to answer:** the result before they put their card down.
 - **Whoever gives you the page:** could give you a bad one. That's true for any website, and nothing here helps against it.
 
+## What it can't hide
+
+- If you object, you can work out if somebody else did too.
+- Everybody sees when each card goes down. If you need an hour and the others need a minute, that says something.
+- One person who never answers holds up the result.
+- The key to your answer waits in your browser until you've answered. It's locked so nobody can copy it, but somebody who can use your browser in that time could answer for you. On a plain http address browsers can't lock things, so there you lose your seat if you close the page.
+
 ## What isn't solved
 
 - The page reads the chain through our server only. Everything above is there because of that. A second place to read from would be better.
