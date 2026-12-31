@@ -1,20 +1,17 @@
-# Found a hole? Good
+# Can you find out who objected?
 
-Nobody outside has checked this one yet, so there's a fair chance you find something I missed.
+That's the whole point of this app, so that's the thing to go after. Take a table where somebody objected and try to say who it was, from the chain, from my server or from your own seat.
 
-If it lets somebody cheat or shows who objected, message me first: [@sh1nz0u on Telegram](https://t.me/sh1nz0u), [@MAN1FE5TA on X](https://x.com/MAN1FE5TA) or `aivara5` on Discord. Please don't open a public issue for that one and give me a chance to fix it. After that post it wherever you like, you found it. For anything else just open an issue.
+These would also ruin my day:
 
-"I did this, and that happened" is enough, and a test that shows it is even better. I'm one person and there's no money in it, sorry. You get a thank you, and your name next to the hole if you want it there.
+- you made a result come out wrong and nobody at the table got a warning
+- you read somebody's card even though they all read the number out
+- you got two cards down, or one that's neither "fine by me" nor "I object"
+- you sat in a seat with a ticket that isn't yours
+- you made my server pay for something that has nothing to do with this app
 
-## What I'd love to see
+[liar.ts](src/test/liar.ts) is a good place to begin. It's a server that lies in 12 ways, so add number 13 and see if the page falls for it.
 
-- somebody finds out who objected, or how many did
-- a server that reads an answer from people who did read the number out
-- a result that's wrong on everybody's screen
-- one person with two cards, or a card that's neither a yes nor a no
-- somebody sits down with a ticket that isn't theirs
-- my server paying for something that isn't ours
+If you got something, write to me in private first, because the others can use it as soon as it's public: [@sh1nz0u on Telegram](https://t.me/sh1nz0u), [@MAN1FE5TA on X](https://x.com/MAN1FE5TA) or `aivara5` on Discord. A few lines on what you did and what happened are fine. When it's fixed you can post about it, and I'll put your name in here if you want that. I can't pay you for it, this is a learning project.
 
-What I already know is in the [README](README.md#what-it-cant-do) and in [SPEC.md](SPEC.md). If it's not in either of them, I want to hear it.
-
-Run it on your own computer or a test network, and leave other people's tables alone.
+[What it can't do](README.md#what-it-cant-do) and [SPEC.md](SPEC.md) have the things I already know about. Please only try it on your own copy, not on a table where real people are sitting.
