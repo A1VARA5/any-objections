@@ -27,6 +27,12 @@ Three calls in `contract/any-objections.compact`: `open` makes a table for 3 to 
 
 The liar in `src/test/liar.ts` answers every request with the truth or one of 12 lies, and drives the same code the page runs. One of the tests lets people skip the number on purpose. There the server does read answers, and if it ever stopped doing that the other tests would prove nothing.
 
+## What a crooked server can still do
+
+- It can keep your card back or be slow. You see that the card isn't there, so it can stop the round, but not change it.
+- It can write down your address and the time, and it knows which seat you are. In 41 yes and 41 no answers neither the time nor the size gave the answer away. That was measured with the fast prover on a PC, not in a browser.
+- If people skip the number, it can read an answer. One of the tests does exactly that.
+
 ## Who learns what
 
 - **Anybody reading the chain:** how many seats a table has, who sat down and answered by seat number, when, and the result. The plan isn't there, only a hash of it with a random part in it.
