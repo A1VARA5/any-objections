@@ -4,10 +4,11 @@ import { proofDataIntoSerializedPreimage } from '@midnightntwrk/onchain-runtime-
 import { check, jsonIrToBinary } from '@midnightntwrk/zkir-v3';
 import * as rt from '@midnight-ntwrk/compact-runtime';
 import { randomBytes } from 'node:crypto'; import { readFileSync } from 'node:fs'; import { describe, expect, it } from 'vitest';
-import { Contract, ledger, pureCircuits } from '../../contract/index.js';
+import { Contract, ledger, pureCircuits, witnesses } from '../../contract/index.js';
+import { END } from './lab.js';
 const r32 = () => new Uint8Array(randomBytes(32)), none = new Uint8Array(0), irs = new Map<string, Uint8Array>(), same = (a: any, b: any) => a.x === b.x && a.y === b.y;
 type Person = { ticket: Uint8Array; secret: Uint8Array; objects: boolean };
-const honest = { ticket: ({ privateState: p }: any) => [p, p.ticket], secret: ({ privateState: p }: any) => [p, p.secret], objects: ({ privateState: p }: any) => [p, p.objects] };
+const honest = { ticket: ({ privateState: p }: any) => [p, p.ticket], secret: ({ privateState: p }: any) => [p, p.secret], objects: ({ privateState: p }: any) => [p, p.objects], keyProof: witnesses.keyProof, cardProof: witnesses.cardProof };
 async function circuit(name: string, p: any) {
   if (!irs.has(name)) irs.set(name, jsonIrToBinary(readFileSync(`contract/managed/any-objections/zkir/${name}.zkir`, 'utf8')));
   await check(proofDataIntoSerializedPreimage(p.input, p.output, p.publicTranscript, p.privateTranscriptOutputs, name), { lookupKey: async () => ({ proverKey: none, verifierKey: none, ir: irs.get(name)! }), getParams: async () => { throw new Error('not needed'); } });
@@ -16,7 +17,7 @@ async function world(ask: boolean[], { seats = ask.length, sit = true } = {}) {
   const room = r32(), people: Person[] = ask.map((objects) => ({ ticket: r32(), secret: r32(), objects }));
   const sim: any = await Sim.deploy({ contract: new Contract(honest as never), ledger, coinPublicKey: '01'.repeat(32), privateState: people[0] as never, args: [] } as never);
   const by = async (p: Person, name: string, ...args: unknown[]) => { const before = sim.state; sim.privateState = p; await sim.call(name, room, ...args); try { await circuit(name, sim.lastContext.callProofDataTrace.at(-1)); } catch (e) { sim.state = before; throw e; } };
-  await by(people[0]!, 'open', BigInt(seats), Array.from({ length: 8 }, (_, i) => (people[i] ? pureCircuits.ticketHash(people[i]!.ticket) : 0n)));
+  await by(people[0]!, 'open', BigInt(seats), END, Array.from({ length: 8 }, (_, i) => (people[i] ? pureCircuits.ticketHash(people[i]!.ticket) : 0n)));
   if (sit) for (const [i, p] of people.entries()) await by(p, 'sit', BigInt(i));
   const read = () => ledger(sim.state), bySeat = (m: any) => people.flatMap((_, i) => (m.member(BigInt(i)) ? [m.lookup(BigInt(i))] : [])), // a Map comes back in any order
     points = () => bySeat((read() as any).answers.lookup(room)), keys = () => bySeat((read() as any).keys.lookup(room));
@@ -50,7 +51,7 @@ describe('who can cheat', () => {
   });
   it('rooms: too small, too big, twice', async () => {
     await no(world([false, false]), 'two people'); await no(world([false, false, false], { seats: 9 }), 'Eight');
-    const w = await world([false, false, false]); await no(w.by(w.people[0]!, 'open', 3n, Array(8).fill(1n)), 'already exists');
+    const w = await world([false, false, false]); await no(w.by(w.people[0]!, 'open', 3n, END, Array(8).fill(1n)), 'already exists');
   });
   it('an answer that is neither quiet nor a real objection: every value in a finished call changed', async () => {
     const w = await world([false, false, true]); await w.by(w.people[0]!, 'answer', 0n); const p = w.sim.lastContext.callProofDataTrace.at(-1); let tried = 0;

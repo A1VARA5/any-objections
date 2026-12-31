@@ -1,20 +1,28 @@
 // Any objections? Up to eight people, one plan. One "no" stops it, and nobody can see whose it was or how many there were.
 // Not the one who asked, not the server, not us. The maths is the anonymous veto by Hao and Zielinski (2006), the checks around it are ours.
-// Everyone publishes a key. Everyone then answers with one point. If nobody objects the points add up to nothing, one objection and they don't.
+// Everyone sits down with a key and a card, face down. Everyone then answers with one point. If nobody objects the points add up to nothing, one objection and they don't.
 
 pragma language_version 0.29;
 
 import CompactStandardLibrary;
 
-export struct Room { size: Uint<8>; tickets: Vector<8, Field>; }
+export struct Room { size: Uint<8>; ends: Uint<64>; tickets: Vector<8, Field>; }
 
-export ledger rooms: Map<Bytes<32>, Room>;                       // room -> how many seats, and the hash of each one's ticket
+/** Shows that a card is the real yes or no that was put face down at that seat, and not which one. The numbers for "fine by me" first, then the ones for "I object". */
+export struct CardProof { quietC: JubjubScalar; quietX: JubjubScalar; quietD: JubjubScalar; loudC: JubjubScalar; loudX: JubjubScalar; loudY: JubjubScalar; loudD: JubjubScalar; }
+
+export ledger rooms: Map<Bytes<32>, Room>;                       // room -> how many seats, until when, and the hash of each one's ticket
 export ledger keys: Map<Bytes<32>, Map<Uint<8>, JubjubPoint>>;    // room -> seat -> key
+export ledger proofs: Map<Bytes<32>, Map<Uint<8>, JubjubSchnorrSignature>>; // room -> seat -> proof that somebody knows the secret behind that key
+export ledger hidden: Map<Bytes<32>, Map<Uint<8>, JubjubPoint>>;  // room -> seat -> the card, face down. It can't be swapped later
 export ledger answers: Map<Bytes<32>, Map<Uint<8>, JubjubPoint>>; // room -> seat -> answer. Everyone sees that you answered, not what
+export ledger real: Map<Bytes<32>, Map<Uint<8>, CardProof>>;      // room -> seat -> proof that the card is a real one. The pages check it, see below
 
 witness ticket(): Bytes<32>;    // one-time code from the link
 witness secret(): Bytes<32>;    // made on this device, never leaves it
 witness objects(): Boolean;
+witness cardProof(room: Bytes<32>, home: Bytes<32>, seat: Uint<8>, key: JubjubPoint, base: JubjubPoint, card: JubjubPoint, down: JubjubPoint, x: JubjubScalar, y: JubjubScalar, d: JubjubScalar): CardProof;
+witness keyProof(mark: Field, x: JubjubScalar): JubjubSchnorrSignature;
 
 // transientHash and not persistentHash: 10 times cheaper to prove on a phone. It may change with an update of Midnight, but a room only lives for days.
 export pure circuit ticketHash(code: Bytes<32>): Field {
@@ -31,24 +39,62 @@ export pure circuit objectionScalar(s: Bytes<32>, room: Bytes<32>, home: Bytes<3
   return transientHash<[Bytes<28>, Bytes<32>, Bytes<32>, Bytes<32>]>(["any-objections:objection[v1]", room, home, s]) as JubjubScalar;
 }
 
+// The card, face down (a Pedersen commitment): a random number times a second point. For a "no" a third point and the objection itself are added.
+// The objection has to be in there: two guests who work together could else pick theirs at the very end, so that the two cancel out or don't, whatever they like better.
+// Nobody can see which of the two it is. And nobody can turn one into the other later, because nobody knows how to get from one of the three points to another.
+// It's a point and not a hash, so the proof next to the card can show the pages that this is the card from the beginning.
+export pure circuit secondPoint(): JubjubPoint { return hashToCurve<Bytes<32>>(pad(32, "any-objections:second-point[v1]")); }
+export pure circuit thirdPoint(): JubjubPoint { return hashToCurve<Bytes<32>>(pad(32, "any-objections:third-point[v1]")); }
+export pure circuit downScalar(s: Bytes<32>, room: Bytes<32>, home: Bytes<32>): JubjubScalar {
+  return transientHash<[Bytes<28>, Bytes<32>, Bytes<32>, Bytes<32>]>(["any-objections:face-down[v1]", room, home, s]) as JubjubScalar;
+}
+export pure circuit faceDown(s: Bytes<32>, room: Bytes<32>, home: Bytes<32>, no: Boolean): JubjubPoint {
+  const fine = ecMul(secondPoint(), downScalar(s, room, home));
+  const against = ecAdd(ecAdd(fine, thirdPoint()), ecMulGenerator(objectionScalar(s, room, home)));
+  return no ? against : fine;
+}
+
+// The chain knows that every key was made from a secret, but a page reads the chain through a server that can lie.
+// With this proof next to the key the page can check it too. Else a guest who works for the server could sit there with a key that cancels out somebody else's.
+export pure circuit seatMark(room: Bytes<32>, home: Bytes<32>, seat: Uint<8>): Field {
+  return transientHash<[Bytes<28>, Bytes<32>, Bytes<32>, Uint<8>]>(["any-objections:key-proof[v1]", room, home, seat]);
+}
+export pure circuit knows(room: Bytes<32>, home: Bytes<32>, seat: Uint<8>, key: JubjubPoint, proof: JubjubSchnorrSignature): Boolean {
+  return jubjubSchnorrVerify<1>([seatMark(room, home, seat)], proof, key);
+}
+
+// What a card's proof has to fit to. This contract makes every card itself, so it doesn't need that proof. It's for the pages:
+// a crooked server could show them a last card that makes everything cancel out. A guest who puts a wrong proof in only spoils the round, and every page says which seat it was.
+export pure circuit cardMark(room: Bytes<32>, home: Bytes<32>, seat: Uint<8>, points: Vector<10, JubjubPoint>): JubjubScalar {
+  return transientHash<[Bytes<29>, Bytes<32>, Bytes<32>, Uint<8>, Vector<10, JubjubPoint>]>(["any-objections:card-proof[v1]", room, home, seat, points]) as JubjubScalar;
+}
+
 pure circuit nothing(): JubjubPoint { return ecMulGenerator(0 as JubjubScalar); }
 
-export circuit open(room: Bytes<32>, size: Uint<8>, tickets: Vector<8, Field>): [] {
+export circuit open(room: Bytes<32>, size: Uint<8>, ends: Uint<64>, tickets: Vector<8, Field>): [] {
   const id = disclose(room);
   const n = disclose(size);
+  const end = disclose(ends);
   assert(!rooms.member(id), "This room already exists");
   assert(n >= 3, "With two people everybody knows who it was");
   assert(n <= 8, "Eight people at most");
-  rooms.insert(id, Room { size: n, tickets: disclose(tickets) });
+  assert(blockTimeLt(end), "That end is in the past");
+  assert(blockTimeGte((end - 691200) as Uint<64>), "Eight days at most");
+  rooms.insert(id, Room { size: n, ends: end, tickets: disclose(tickets) });
   keys.insertDefault(id);
+  proofs.insertDefault(id);
+  hidden.insertDefault(id);
   answers.insertDefault(id);
+  real.insertDefault(id);
 }
 
+// You pick your answer before you see anything of the others, and how long you think about it stays between you and your phone.
 export circuit sit(room: Bytes<32>, seat: Uint<8>): [] {
   const id = disclose(room);
   const at = disclose(seat);
   assert(rooms.member(id), "There is no such room");
   const here = rooms.lookup(id);
+  assert(blockTimeLt(here.ends), "Time is up");
   assert(at < here.size, "There is no such seat");
   assert(!keys.lookup(id).member(at), "Somebody already sits here");
   const mine = disclose(ticketHash(ticket()));
@@ -56,14 +102,23 @@ export circuit sit(room: Bytes<32>, seat: Uint<8>): [] {
     [[here.tickets[0], 0], [here.tickets[1], 1], [here.tickets[2], 2], [here.tickets[3], 3], [here.tickets[4], 4], [here.tickets[5], 5], [here.tickets[6], 6], [here.tickets[7], 7]]),
     "This ticket is for another seat");
   // Being able to make the key from a secret is the proof that nobody picked a key that cancels out the others.
-  keys.lookup(id).insert(at, disclose(ecMulGenerator(keyScalar(secret(), room, kernel.self().bytes))));
+  const s = secret();
+  const x = keyScalar(s, room, kernel.self().bytes);
+  const key = disclose(ecMulGenerator(x));
+  const proof = disclose(keyProof(seatMark(id, kernel.self().bytes, at), x));
+  assert(knows(id, kernel.self().bytes, at, key, proof), "Nobody proved this key");
+  keys.lookup(id).insert(at, key);
+  proofs.lookup(id).insert(at, proof);
+  hidden.lookup(id).insert(at, disclose(faceDown(s, room, kernel.self().bytes, objects())));
 }
 
 export circuit answer(room: Bytes<32>, seat: Uint<8>): [] {
   const id = disclose(room);
   const at = disclose(seat);
   assert(rooms.member(id), "There is no such room");
-  const size = rooms.lookup(id).size;
+  const here = rooms.lookup(id);
+  const size = here.size;
+  assert(blockTimeLt(here.ends), "Time is up");
   // Everyone has to sit first. A key that comes in later would change what a quiet answer looks like.
   assert(keys.lookup(id).size() == size as Uint<64>, "Not everybody is here yet");
   assert(keys.lookup(id).member(at), "There is no such seat");
@@ -72,6 +127,8 @@ export circuit answer(room: Bytes<32>, seat: Uint<8>): [] {
   const s = secret();
   const x = keyScalar(s, room, kernel.self().bytes);
   assert(disclose(ecMulGenerator(x) == keys.lookup(id).lookup(at)), "This is not your seat");
+  const no = objects();
+  assert(disclose(faceDown(s, room, kernel.self().bytes, no) == hidden.lookup(id).lookup(at)), "This is not the card you sat down with");
 
   // The keys before mine minus the keys after mine. Over the whole table those cancel out, that's the trick.
   const base = fold((sum: JubjubPoint, i: Uint<8>): JubjubPoint => {
@@ -82,6 +139,10 @@ export circuit answer(room: Bytes<32>, seat: Uint<8>): [] {
 
   // Both are worked out every time, so the two answers take the same work.
   const quiet = ecMul(base, x);
-  const loud = ecMulGenerator(objectionScalar(s, room, kernel.self().bytes));
-  answers.lookup(id).insert(at, disclose(objects() ? loud : quiet));
+  const y = objectionScalar(s, room, kernel.self().bytes);
+  const loud = ecMulGenerator(y);
+  const card = disclose(no ? loud : quiet);
+  const d = downScalar(s, room, kernel.self().bytes);
+  answers.lookup(id).insert(at, card);
+  real.lookup(id).insert(at, disclose(cardProof(id, kernel.self().bytes, at, keys.lookup(id).lookup(at), base, card, hidden.lookup(id).lookup(at), x, y, d)));
 }

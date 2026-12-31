@@ -1,9 +1,9 @@
-// Where the key to an answer waits between sitting down and answering. Never in plain text: it's locked with a key the browser won't hand out, not even to this page.
+// Where a card and the key to it wait between sitting down and the result. Never in plain text: it's locked with a key the browser won't hand out, not even to this page.
 // That stops somebody who reads or copies what this page has stored. It doesn't stop somebody who can use this browser while the page is open.
 // Without a safe connection (http on your own Wi-Fi) browsers can't lock things. Then it stays in memory, and closing the page loses the seat.
 export type Mine = { secret?: string; number?: string; said?: 'fine' | 'no'; card?: string };
 type Row = { key: CryptoKey; iv: Uint8Array<ArrayBuffer>; locked: ArrayBuffer; when: number };
-const WEEK = 7 * 86_400_000, memory = new Map<string, Mine>();
+const OLD = 9 * 86_400_000, memory = new Map<string, Mine>();
 const done = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 let opened: Promise<IDBDatabase | undefined> | undefined;
 const db = () => opened ??= (async () => {
@@ -29,8 +29,8 @@ export async function change(slot: string, how: (old: Mine) => Mine): Promise<Mi
   const job = async () => { const old = await load(slot) ?? {}, next = how(old); if (next !== old) await save(slot, next); return next; };
   return await db() ? navigator.locks.request(slot, job) : job(); // without a safe connection there are no locks, and nothing that two tabs share
 }
-/** Tables nobody finished. */
+/** Tables nobody finished. The longest one is open for eight days. */
 export async function tidy(): Promise<void> {
   const d = await db(); if (!d) return; const s = store(d, 'readwrite'), [rows, names] = await Promise.all([done(s.getAll()), done(s.getAllKeys())]);
-  await Promise.all(names.filter((_, i) => Date.now() - (rows[i] as Row).when > WEEK).map((n) => done(store(d, 'readwrite').delete(n))));
+  await Promise.all(names.filter((_, i) => Date.now() - (rows[i] as Row).when > OLD).map((n) => done(store(d, 'readwrite').delete(n))));
 }

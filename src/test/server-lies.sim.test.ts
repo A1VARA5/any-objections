@@ -2,11 +2,11 @@
 import * as rt from '@midnight-ntwrk/compact-runtime';
 import { expect, it, vi } from 'vitest';
 import { code, Contract, ledger, pureCircuits, roomId, table, tickets, witnesses, type Me, type Point } from '../../contract/index.js';
-import { caller, deploy, rnd } from './lab.js';
+import { END, caller, deploy, rnd } from './lab.js';
 
 async function room(seats: number, answers: boolean[]) {
-  const people: Me[] = answers.map((objects) => ({ ticket: rnd(), secret: rnd(), objects })), id = roomId('Tom moves in', seats, rnd()), sim = await deploy(Contract, ledger, witnesses, people[0]), call = caller(sim, 'any-objections');
-  await call(people[0], 'open', id, BigInt(seats), tickets(people.map((p) => p.ticket))); for (const [i, p] of people.entries()) await call(p, 'sit', id, BigInt(i));
+  const people: Me[] = answers.map((objects) => ({ ticket: rnd(), secret: rnd(), objects })), id = roomId('Tom moves in', seats, END, rnd()), sim = await deploy(Contract, ledger, witnesses, people[0]), call = caller(sim, 'any-objections');
+  await call(people[0], 'open', id, BigInt(seats), END, tickets(people.map((p) => p.ticket))); for (const [i, p] of people.entries()) await call(p, 'sit', id, BigInt(i));
   return { people, id, sim, call, at: Uint8Array.from(Buffer.from(sim.address, 'hex')), see: () => table(ledger(sim.state), id)! };
 }
 const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
@@ -23,15 +23,15 @@ it('with made up keys the server reads the answer, right every time. So the numb
   }
 });
 it('the number: the same for the same keys, another one for any change, and it takes a moment to make', async () => {
-  const w = await room(3, [false, false, false]), k = w.see().keys, n = code(w.id, k); expect(n).toMatch(/^\d{4}( \d{4}){3}$/); expect(code(w.id, k)).toBe(n);
-  expect(code(w.id, [k[1]!, k[0]!, k[2]!])).not.toBe(n); expect(code(roomId('x', 3, rnd()), k)).not.toBe(n);
+  const w = await room(3, [false, false, false]), k = w.see().keys, n = code(w.id, k); expect(n).toMatch(/^\d{4}( \d{4}){5}$/); expect(code(w.id, k)).toBe(n);
+  expect(code(w.id, [k[1]!, k[0]!, k[2]!])).not.toBe(n); expect(code(roomId('x', 3, END, rnd()), k)).not.toBe(n);
   const t = performance.now(); code(w.id, k); expect(performance.now() - t).toBeGreaterThan(5);
 });
 it('needs nothing a browser does not have', async () => {
   const w = await room(3, [false, false, false]), k = w.see().keys, n = code(w.id, k); vi.stubGlobal('Buffer', undefined); try { expect(code(w.id, k)).toBe(n); } finally { vi.unstubAllGlobals(); }
 });
 it('another plan, another size or another salt is another room', () => {
-  const s = rnd(), ids = [roomId('Tom moves in', 3, s), roomId('Tom moves out', 3, s), roomId('Tom moves in', 4, s), roomId('Tom moves in', 3, rnd()), roomId('Tom moves in ', 3, s), roomId(`Tom moves in${'\0'}`, 3, s)].map((x) => Buffer.from(x).toString('hex')); expect(new Set(ids).size).toBe(6);
+  const s = rnd(), ids = [roomId('Tom moves in', 3, END, s), roomId('Tom moves out', 3, END, s), roomId('Tom moves in', 4, END, s), roomId('Tom moves in', 3, END, rnd()), roomId('Tom moves in ', 3, END, s), roomId(`Tom moves in${'\0'}`, 3, END, s)].map((x) => Buffer.from(x).toString('hex')); expect(new Set(ids).size).toBe(6);
 });
 it('what the page shows: who is here, who answered, and the result only when everybody did', async () => {
   for (const no of [undefined, 1]) {

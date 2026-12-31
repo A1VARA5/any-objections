@@ -1,8 +1,14 @@
 import { readFileSync } from 'node:fs';
+import * as rt from '@midnight-ntwrk/compact-runtime';
+import { pureCircuits } from '../../contract/index.js';
 import { Sim } from '@midnightntwrk/mnkit-sim';
 import { proofDataIntoSerializedPreimage } from '@midnightntwrk/onchain-runtime-v4';
 import { check, jsonIrToBinary } from '@midnightntwrk/zkir-v3';
+/** A day from now, on a full ten minutes like the page does it. */
+export const END = BigInt(Math.ceil((Date.now() / 1000 + 86_400) / 600) * 600);
 export const rnd = () => crypto.getRandomValues(new Uint8Array(32));
+/** What `sit` stores next to the key, for a key whose secret number is `x`. */
+export const prove = (room: Uint8Array, home: Uint8Array, seat: number, x: bigint) => rt.jubjubSchnorrSign(new rt.CompactTypeVector(1, rt.CompactTypeField), [pureCircuits.seatMark(room, home, BigInt(seat))], x);
 export const text = (s: string) => new TextEncoder().encode(s.padEnd(32, '\0'));
 export const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
 const none = new Uint8Array(0), irs = new Map<string, Uint8Array>();

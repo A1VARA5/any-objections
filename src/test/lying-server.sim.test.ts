@@ -3,12 +3,12 @@
 import * as rt from '@midnight-ntwrk/compact-runtime';
 import { expect, it } from 'vitest';
 import { cardOf, code, Contract, ledger, mine, pureCircuits, roomId, table, tickets, witnesses, written, type Me, type Point } from '../../contract/index.js';
-import { caller, deploy, rnd } from './lab.js';
+import { END, caller, deploy, rnd } from './lab.js';
 
 const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y, add = (a: Point, b: Point) => rt.ecAdd(a as never, b as never) as Point, minus = (a: Point) => rt.ecNeg(a as never) as Point;
 async function room(says: boolean[]) {
-  const people: Me[] = says.map((objects) => ({ ticket: rnd(), secret: rnd(), objects })), id = roomId('Tom moves in', says.length, rnd()), sim = await deploy(Contract, ledger, witnesses, people[0]), call = caller(sim, 'any-objections');
-  await call(people[0], 'open', id, BigInt(says.length), tickets(people.map((p) => p.ticket))); for (const [i, p] of people.entries()) await call(p, 'sit', id, BigInt(i));
+  const people: Me[] = says.map((objects) => ({ ticket: rnd(), secret: rnd(), objects })), id = roomId('Tom moves in', says.length, END, rnd()), sim = await deploy(Contract, ledger, witnesses, people[0]), call = caller(sim, 'any-objections');
+  await call(people[0], 'open', id, BigInt(says.length), END, tickets(people.map((p) => p.ticket))); for (const [i, p] of people.entries()) await call(p, 'sit', id, BigInt(i));
   return { people, id, sim, call, home: Uint8Array.from(Buffer.from(sim.address, 'hex')), see: () => table(ledger(sim.state), id)! };
 }
 
@@ -23,12 +23,12 @@ it('the attack: one real key and two made up ones, the same for everybody. All n
 it('the attack: the server swaps one card, and an objection becomes "nobody objects" on the screen of whoever it likes', async () => {
   const w = await room([false, true, false]); for (const [i, p] of w.people.entries()) await w.call(p, 'answer', w.id, BigInt(i));
   expect(w.see().fine).toBe(false); const real = ledger(w.sim.state), cards = [0, 1, 2].map((i) => real.answers.lookup(w.id).lookup(BigInt(i)) as Point);
-  const other = [cards[0]!, minus(add(cards[0]!, cards[2]!)), cards[2]!], lying = { ...real, rooms: real.rooms, keys: real.keys, answers: { lookup: () => ({ member: () => true, lookup: (i: bigint) => other[Number(i)] }) } } as never;
+  const other = [cards[0]!, minus(add(cards[0]!, cards[2]!)), cards[2]!], lying = { ...real, rooms: real.rooms, keys: real.keys, hidden: real.hidden, answers: { lookup: () => ({ member: () => true, lookup: (i: bigint) => other[Number(i)] }) } } as never;
   expect(table(lying, w.id)!.fine).toBe(true);
 });
 
 const swap = (a: Point[], at: number, p: Point) => a.map((x, i) => i === at ? p : x);
-const lie = (l: any, keys: Point[], cards: Point[]) => { const map = (a: Point[]) => ({ lookup: () => ({ member: (i: bigint) => Number(i) < a.length, lookup: (i: bigint) => a[Number(i)] }) }); return { rooms: l.rooms, keys: map(keys), answers: map(cards) } as never; };
+const lie = (l: any, keys: Point[], cards: Point[]) => { const map = (a: Point[]) => ({ lookup: () => ({ member: (i: bigint) => Number(i) < a.length, lookup: (i: bigint) => a[Number(i)] }) }); return { rooms: l.rooms, hidden: l.hidden, keys: map(keys), answers: map(cards) } as never; };
 it('own key: whoever got swapped notices it, wherever they sit, and honest tables never raise a false alarm', async () => {
   const w = await room([true, false, false, true]), l = ledger(w.sim.state), keys = w.see().keys, fake = rt.ecMulGenerator(7n as never) as Point;
   for (const [i, p] of w.people.entries()) {

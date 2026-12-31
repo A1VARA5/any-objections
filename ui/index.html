@@ -13,6 +13,7 @@
   <form id="ask">
     <label for="plan">What's the plan?</label><textarea id="plan" rows="2" maxlength="140" placeholder="Sam joins the band" required></textarea>
     <fieldset><legend>How many people, you included</legend><div id="sizes"></div></fieldset>
+    <fieldset><legend>How long it stays open</legend><div id="hours"><label><input type="radio" name="hours" value="1"><span>An hour</span></label><label><input type="radio" name="hours" value="24" checked><span>A day</span></label><label><input type="radio" name="hours" value="168"><span>A week</span></label></div></fieldset>
     <p id="people" hidden>Change the plan, not the people. If you ask the same thing with one person fewer and it goes through, everybody knows who said no.</p>
     <button class="main" id="make">Make the links</button><p id="made" role="status"></p>
   </form>
@@ -23,19 +24,18 @@
   <h1 id="title"></h1>
   <div id="table" class="table"><div id="middle" class="middle" role="status"></div></div>
   <section id="act">
-    <p id="say"></p>
-    <div id="number" hidden><p>Read this number out in your group:</p><p class="number" id="code"></p><p>Everybody has to see the same one. If somebody doesn't, don't answer.</p></div>
-    <form id="answer" hidden><fieldset><legend>Your answer</legend><label><input type="radio" name="a" value="fine"><span>Fine by me</span></label><label><input type="radio" name="a" value="no"><span>I object</span></label></fieldset><p id="same" hidden>You already picked this card. You can only send the same one again.</p><button class="main" id="put">Put my card down</button></form>
+    <p id="say"></p><p id="until"></p>
+    <div id="number" hidden><p>Read this number out in your group:</p><p class="number" id="code"></p><p>Everybody has to see the same one. If somebody doesn't, leave your card where it is.</p><button class="main" id="put" type="button">It's the same, put my card in</button></div>
+    <form id="answer" hidden><fieldset><legend>Your card</legend><label><input type="radio" name="a" value="fine"><span>Fine by me</span></label><label><input type="radio" name="a" value="no"><span>I object</span></label></fieldset><p id="same" hidden>You already picked this card. You can only send the same one again.</p><button class="main" id="sit">Sit down with this card</button><p class="after">You can't change it after that.</p></form>
     <div id="check" hidden><p>Result number, for comparing:</p><p class="number" id="result"></p><p>If somebody has another one, don't trust the result.</p></div>
-    <button class="main" id="sit" hidden>Take my seat</button>
     <button class="main" id="again" type="button" hidden>Change the plan and ask again</button>
     <p id="msg" role="status"></p>
   </section>
   <details><summary>Who can find out what I said?</summary>
-    <p>Everybody sees that you answered, nobody sees what. The result only says whether there was an objection, not how many.</p>
+    <p>Everybody sees that you sat down with a card, nobody sees which one. You picked it before you saw anything of the others, and nobody can swap theirs later without your page noticing. The result only says whether there was an objection, not how many.</p>
     <p>It doesn't hide you when all the others get together: if everybody else says they were fine with it, it was you. If you object yourself, you can work out whether somebody else did too.</p>
-    <p>One person who never answers holds up the result. The last one to answer could work it out a moment before everybody else.</p>
-    <p>Your phone makes the answer itself, and it forgets the key to it once the answer is in. It also checks that your key and your card are really on the table. This website could still cheat if it sent you a different page. That's the one thing you have to trust us with.</p></details>
+    <p>If somebody never puts their card in, there's no result when the time is up, and the page shows whose card is missing. The last one could work out the result first and then leave their card out.</p>
+    <p>Your phone makes the answer itself, and it forgets the key to it once your card is in. It also checks that your key and your card are really on the table, and that nobody sits there with a made up key. This website could still cheat if it sent you a different page. That's the one thing you have to trust us with.</p></details>
 </main>
 <script type="module" src="./src/main.ts"></script>
 </body>

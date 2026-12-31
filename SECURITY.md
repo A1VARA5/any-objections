@@ -10,7 +10,7 @@ These would also ruin my day:
 - you sat in a seat with a ticket that isn't yours
 - you made my server pay for something that has nothing to do with this app
 
-[liar.ts](src/test/liar.ts) is a good place to begin. It's a server that lies in 12 ways, so add number 13 and see if the page falls for it.
+[liar.ts](src/test/liar.ts) is a good place to begin. It's a server that lies in 14 ways, so add number 15 and see if the page falls for it.
 
 If you got something, write to me in private first, because the others can use it as soon as it's public: [@sh1nz0u on Telegram](https://t.me/sh1nz0u), [@MAN1FE5TA on X](https://x.com/MAN1FE5TA) or `aivara5` on Discord. A few lines on what you did and what happened are fine. When it's fixed you can post about it, and I'll put your name in here if you want that. I can't pay you for it, this is a learning project.
 
