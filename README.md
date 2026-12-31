@@ -104,7 +104,7 @@ npm start
 
 Then it's on http://127.0.0.1:8083. I didn't test those four lines on a clean computer, I run the same thing in closed containers, so if something doesn't work on your side just tell me.
 
-`npm audit` complains about 14 things, all of them moderate, and most come in with Midnight's own packages. Don't run `npm audit fix --force`, it puts really old Midnight packages in.
+`npm audit` complains about 20 things, none of them high, and most come in with Midnight's own packages. Don't run `npm audit fix --force`, it puts really old Midnight packages in.
 
 ## Where to look
 
