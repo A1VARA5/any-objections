@@ -1,0 +1,37 @@
+# Licence
+
+Copyright (c) 2026 MANIFESTA. This covers Any objections?.
+
+So the short version is that you can look at it, run it, try to break it and learn from it, but don't copy it into your own thing unless I said yes in writing. I put a lot of time into these.
+
+## What you can do without asking
+
+- Read all of it, and use what you learned from it. I can't and don't want to lock up an idea, this is about the code, the texts and the pictures.
+- Download it and run it on your own computer or on a test network, to try it, test it or attack it.
+- Change your own copy while you do that.
+- Show a few lines of it when you write or talk about it, or when you report a hole, with a link to where it came from.
+- Send me a fix.
+- Fork it on GitHub, because GitHub's own terms let everybody do that with a public repo. The fork has this same licence, so it doesn't give you more than what's on this page.
+
+## What needs my written permission first
+
+- Putting the code, the texts, the design or the pictures into your own project, changed or not, paid or free.
+- Publishing it somewhere else, or handing it on under another name.
+- Handing it in somewhere as your own work, like a hackathon, a grant or a course.
+- Running it for other people as a service or a product, or selling it.
+
+Written means a message where I say yes to the thing you asked for. No answer is not a yes. I'm not hard to reach and I do say yes to people, so just ask: @MAN1FE5TA on X, @sh1nz0u on Telegram, `aivara5` on Discord. Tell me what you want to use and what for.
+
+If I said yes, keep my name and a link to this repo next to it.
+
+## What isn't mine
+
+The project setup and some files started from Midnight Foundation code under Apache 2.0. The fonts have their own open licence.
+
+Those parts keep their own licence and nothing on this page takes away what it gives you. They're listed in [NOTICE](NOTICE).
+
+## No promises
+
+This is a test app and you get it the way it is. Nobody has audited it, it can have holes, and as far as the law allows I'm not responsible for what happens when you use it. Don't put real money or anything serious on it.
+
+If you break these rules, your permission to use it ends.

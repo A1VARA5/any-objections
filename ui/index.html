@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Any objections?</title><meta name="description" content="Ask your group. One no stops the plan, and nobody finds out whose it was.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='1' width='12' height='14' rx='2' fill='%23e8412f'/%3E%3Ccircle cx='8' cy='8' r='3' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main id="home" hidden>
+  <h1>Any objections?</h1>
+  <p class="lead">Ask your group something. One no is enough to stop it, and nobody finds out whose it was. Not you, and not the person running the group.</p>
+  <form id="ask">
+    <label for="plan">What's the plan?</label><textarea id="plan" rows="2" maxlength="140" placeholder="Sam joins the band" required></textarea>
+    <fieldset><legend>How many people, you included</legend><div id="sizes"></div></fieldset>
+    <p id="people" hidden>Change the plan, not the people. If you ask the same thing with one person fewer and it goes through, everybody knows who said no.</p>
+    <button class="main" id="make">Make the links</button><p id="made" role="status"></p>
+  </form>
+  <div id="preview" class="table" aria-hidden="true"><div class="middle">Nobody sees what's on a card</div></div>
+  <section id="links" hidden><h2>One link per person</h2><p>Send each one in a private message, not in the group chat. Whoever opens a link gets that seat.</p><ol id="list"></ol></section>
+</main>
+<main id="room" hidden>
+  <h1 id="title"></h1>
+  <div id="table" class="table"><div id="middle" class="middle" role="status"></div></div>
+  <section id="act">
+    <p id="say"></p>
+    <div id="number" hidden><p>Read this number out in your group:</p><p class="number" id="code"></p><p>Everybody has to see the same one. If somebody doesn't, don't answer.</p></div>
+    <form id="answer" hidden><fieldset><legend>Your answer</legend><label><input type="radio" name="a" value="fine"><span>Fine by me</span></label><label><input type="radio" name="a" value="no"><span>I object</span></label></fieldset><p id="same" hidden>You already picked this card. You can only send the same one again.</p><button class="main" id="put">Put my card down</button></form>
+    <div id="check" hidden><p>Result number, for comparing:</p><p class="number" id="result"></p><p>If somebody has another one, don't trust the result.</p></div>
+    <button class="main" id="sit" hidden>Take my seat</button>
+    <button class="main" id="again" type="button" hidden>Change the plan and ask again</button>
+    <p id="msg" role="status"></p>
+  </section>
+  <details><summary>Who can find out what I said?</summary>
+    <p>Everybody sees that you answered, nobody sees what. The result only says whether there was an objection, not how many.</p>
+    <p>It doesn't hide you when all the others get together: if everybody else says they were fine with it, it was you. If you object yourself, you can work out whether somebody else did too.</p>
+    <p>One person who never answers holds up the result. The last one to answer could work it out a moment before everybody else.</p>
+    <p>Your phone makes the answer itself, and it forgets the key to it once the answer is in. It also checks that your key and your card are really on the table. This website could still cheat if it sent you a different page. That's the one thing you have to trust us with.</p></details>
+</main>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

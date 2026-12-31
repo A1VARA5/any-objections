@@ -1,0 +1,87 @@
+// Any objections? Up to eight people, one plan. One "no" stops it, and nobody can see whose it was or how many there were.
+// Not the one who asked, not the server, not us. The maths is the anonymous veto by Hao and Zielinski (2006), the checks around it are ours.
+// Everyone publishes a key. Everyone then answers with one point. If nobody objects the points add up to nothing, one objection and they don't.
+
+pragma language_version 0.29;
+
+import CompactStandardLibrary;
+
+export struct Room { size: Uint<8>; tickets: Vector<8, Field>; }
+
+export ledger rooms: Map<Bytes<32>, Room>;                       // room -> how many seats, and the hash of each one's ticket
+export ledger keys: Map<Bytes<32>, Map<Uint<8>, JubjubPoint>>;    // room -> seat -> key
+export ledger answers: Map<Bytes<32>, Map<Uint<8>, JubjubPoint>>; // room -> seat -> answer. Everyone sees that you answered, not what
+
+witness ticket(): Bytes<32>;    // one-time code from the link
+witness secret(): Bytes<32>;    // made on this device, never leaves it
+witness objects(): Boolean;
+
+// transientHash and not persistentHash: 10 times cheaper to prove on a phone. It may change with an update of Midnight, but a room only lives for days.
+export pure circuit ticketHash(code: Bytes<32>): Field {
+  return transientHash<[Bytes<25>, Bytes<32>]>(["any-objections:ticket[v1]", code]);
+}
+
+// The room and the contract are in here, so the same person never has the same key twice. Same keys in two rooms would give the same quiet answer, and a changed mind would show.
+export pure circuit keyScalar(s: Bytes<32>, room: Bytes<32>, home: Bytes<32>): JubjubScalar {
+  return transientHash<[Bytes<22>, Bytes<32>, Bytes<32>, Bytes<32>]>(["any-objections:key[v1]", room, home, s]) as JubjubScalar;
+}
+
+// The objection has to look random to everybody else. Made from the secret here, so a page with a bad dice can't give anyone away.
+export pure circuit objectionScalar(s: Bytes<32>, room: Bytes<32>, home: Bytes<32>): JubjubScalar {
+  return transientHash<[Bytes<28>, Bytes<32>, Bytes<32>, Bytes<32>]>(["any-objections:objection[v1]", room, home, s]) as JubjubScalar;
+}
+
+pure circuit nothing(): JubjubPoint { return ecMulGenerator(0 as JubjubScalar); }
+
+export circuit open(room: Bytes<32>, size: Uint<8>, tickets: Vector<8, Field>): [] {
+  const id = disclose(room);
+  const n = disclose(size);
+  assert(!rooms.member(id), "This room already exists");
+  assert(n >= 3, "With two people everybody knows who it was");
+  assert(n <= 8, "Eight people at most");
+  rooms.insert(id, Room { size: n, tickets: disclose(tickets) });
+  keys.insertDefault(id);
+  answers.insertDefault(id);
+}
+
+export circuit sit(room: Bytes<32>, seat: Uint<8>): [] {
+  const id = disclose(room);
+  const at = disclose(seat);
+  assert(rooms.member(id), "There is no such room");
+  const here = rooms.lookup(id);
+  assert(at < here.size, "There is no such seat");
+  assert(!keys.lookup(id).member(at), "Somebody already sits here");
+  const mine = disclose(ticketHash(ticket()));
+  assert(fold((ok: Boolean, t: [Field, Uint<8>]): Boolean => ok || (t[1] == at && t[0] == mine), false,
+    [[here.tickets[0], 0], [here.tickets[1], 1], [here.tickets[2], 2], [here.tickets[3], 3], [here.tickets[4], 4], [here.tickets[5], 5], [here.tickets[6], 6], [here.tickets[7], 7]]),
+    "This ticket is for another seat");
+  // Being able to make the key from a secret is the proof that nobody picked a key that cancels out the others.
+  keys.lookup(id).insert(at, disclose(ecMulGenerator(keyScalar(secret(), room, kernel.self().bytes))));
+}
+
+export circuit answer(room: Bytes<32>, seat: Uint<8>): [] {
+  const id = disclose(room);
+  const at = disclose(seat);
+  assert(rooms.member(id), "There is no such room");
+  const size = rooms.lookup(id).size;
+  // Everyone has to sit first. A key that comes in later would change what a quiet answer looks like.
+  assert(keys.lookup(id).size() == size as Uint<64>, "Not everybody is here yet");
+  assert(keys.lookup(id).member(at), "There is no such seat");
+  assert(!answers.lookup(id).member(at), "You already answered");
+
+  const s = secret();
+  const x = keyScalar(s, room, kernel.self().bytes);
+  assert(disclose(ecMulGenerator(x) == keys.lookup(id).lookup(at)), "This is not your seat");
+
+  // The keys before mine minus the keys after mine. Over the whole table those cancel out, that's the trick.
+  const base = fold((sum: JubjubPoint, i: Uint<8>): JubjubPoint => {
+    if (i < at) { return ecAdd(sum, keys.lookup(id).lookup(i)); }
+    if (i > at && i < size) { return ecAdd(sum, ecNeg(keys.lookup(id).lookup(i))); }
+    return sum;
+  }, nothing(), [0, 1, 2, 3, 4, 5, 6, 7]);
+
+  // Both are worked out every time, so the two answers take the same work.
+  const quiet = ecMul(base, x);
+  const loud = ecMulGenerator(objectionScalar(s, room, kernel.self().bytes));
+  answers.lookup(id).insert(at, disclose(objects() ? loud : quiet));
+}
