@@ -22,7 +22,10 @@ export async function load(slot: string): Promise<Mine | undefined> {
 async function save(slot: string, mine: Mine): Promise<void> {
   const d = await db(); if (!d) { memory.set(slot, mine); return; }
   const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
-  await done(store(d, 'readwrite').put({ key, iv, locked: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(mine))), when: Date.now() } satisfies Row, slot));
+  const row = { key, iv, locked: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(mine))), when: Date.now() } satisfies Row; // locked first: Firefox and Safari close a transaction that has to wait
+  const s = store(d, 'readwrite'), t = s.transaction; s.put(row, slot);
+  // Wait for the whole transaction. On a full disk the put itself works and is taken back a moment later, and then nothing may be sent.
+  await new Promise<void>((ok, no) => { t.oncomplete = () => ok(); t.onabort = () => no(new Error("This browser couldn't save it, so nothing was sent. Is the disk full?")); });
 }
 /** One tab at a time, and always from what is stored now. Two tabs with the same link must not make two keys, or send two different cards. */
 export async function change(slot: string, how: (old: Mine) => Mine): Promise<Mine> {

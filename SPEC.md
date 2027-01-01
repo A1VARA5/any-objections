@@ -31,6 +31,7 @@ Three calls in `contract/any-objections.compact`: `open` makes a table for 3 to 
 | The server shows a whole made up table to a browser that has nothing stored | without a key or a card of its own a page shows no result | last-card |
 | The server shows a table with fewer seats | the number of seats comes from the link | verdict, liar |
 | "That didn't work, try again" | one card for each seat, stored before it's sent, the same for all tabs. On a plain http address a second tab knows nothing about the first and only sees a taken seat | liar, verdict, site |
+| A full disk, so the browser takes your seat back right after it said yes | the page waits until it's really written, and sends nothing if it isn't | site |
 | The server lies after the card is made, says "didn't work" and watches who sends again | the page remembers the card from the same keys it was made from, and doesn't ask again | two-faces |
 | A guest works with the server and sits there with a key that cancels out somebody else's | a proof next to every key, checked by every page before the number and again while the card is made | accomplice |
 | The server watches how long the page needs | both cards are worked out every time | accomplice |
